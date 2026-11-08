@@ -177,30 +177,6 @@ export default function MockClient({
     }
   }
 
-  const handleDownloadIeltsPdf = (reportData: any) => {
-    const safeName = (reportData.student_name || 'Candidate').replace(/[^a-zA-Z0-9]/g, '_')
-    const safeDate = (reportData.test_date || '').replace(/[^a-zA-Z0-9]/g, '-')
-    const filename = `YES_Academy_IELTS_Speaking_Report_${safeName}_${safeDate}.pdf`
-
-    const element = document.getElementById('printable-ielts-modal-content')
-    if (!element) return alert('Report element not found.')
-
-    import('html2pdf.js').then(module => {
-      const html2pdf = module.default || module
-      const opt = {
-        margin: 10,
-        filename,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }
-      html2pdf().set(opt).from(element).save()
-    }).catch(err => {
-      console.error('PDF export error:', err)
-      alert('Could not download PDF.')
-    })
-  }
-
   const handleEdit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setIsEditing(true)
@@ -998,12 +974,6 @@ export default function MockClient({
                     <FileText className="w-6 h-6 text-[#E10600]" /> IELTS Speaking Score Report
                   </h3>
                   <div className="flex items-center gap-2.5">
-                    <button
-                      onClick={() => handleDownloadIeltsPdf(ieltsModal.reportData)}
-                      className="px-3.5 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 font-bold rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1.5 text-xs shadow-sm"
-                    >
-                      <Download className="w-3.5 h-3.5" /> Download PDF
-                    </button>
                     <button 
                       onClick={() => window.print()}
                       className="px-3.5 py-1.5 bg-white border border-gray-300 text-gray-700 font-bold rounded-lg hover:bg-gray-100 transition-colors flex items-center gap-1.5 text-xs shadow-sm"

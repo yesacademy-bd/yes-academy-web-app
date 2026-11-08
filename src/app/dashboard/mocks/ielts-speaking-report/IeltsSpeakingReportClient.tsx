@@ -41,10 +41,10 @@ const BAND_SCORES = [
 ]
 
 const PERFORMANCE_LEVELS = [
-  { level: 'Limited', desc: 'Frequent errors & hesitations', color: 'border-amber-300 hover:bg-amber-50 text-amber-900', active: 'bg-amber-600 text-white border-amber-600 shadow' },
-  { level: 'Moderate', desc: 'Acceptable with occasional lapses', color: 'border-blue-300 hover:bg-blue-50 text-blue-900', active: 'bg-blue-600 text-white border-blue-600 shadow' },
-  { level: 'Good', desc: 'Effective command & minor flaws', color: 'border-indigo-300 hover:bg-indigo-50 text-indigo-900', active: 'bg-indigo-600 text-white border-indigo-600 shadow' },
-  { level: 'Excellent', desc: 'Fluent, precise, and natural', color: 'border-emerald-300 hover:bg-emerald-50 text-emerald-900', active: 'bg-emerald-600 text-white border-emerald-600 shadow' },
+  { level: 'Limited', desc: 'Frequent errors & hesitations', color: 'border-amber-300 text-amber-900', active: 'bg-amber-600 text-white border-amber-600 shadow' },
+  { level: 'Moderate', desc: 'Acceptable with occasional lapses', color: 'border-blue-300 text-blue-900', active: 'bg-blue-600 text-white border-blue-600 shadow' },
+  { level: 'Good', desc: 'Effective command & minor flaws', color: 'border-indigo-300 text-indigo-900', active: 'bg-indigo-600 text-white border-indigo-600 shadow' },
+  { level: 'Excellent', desc: 'Fluent, precise, and natural', color: 'border-emerald-300 text-emerald-900', active: 'bg-emerald-600 text-white border-emerald-600 shadow' },
 ]
 
 export default function IeltsSpeakingReportClient({
@@ -283,33 +283,6 @@ export default function IeltsSpeakingReportClient({
     })
   }, [reports, historySearch, historyDateFilter])
 
-  // Download PDF using html2pdf
-  const handleDownloadPdf = (reportData: any) => {
-    const safeName = (reportData.student_name || 'Candidate').replace(/[^a-zA-Z0-9]/g, '_')
-    const safeDate = (reportData.test_date || '').replace(/[^a-zA-Z0-9]/g, '-')
-    const filename = `YES_Academy_IELTS_Speaking_Report_${safeName}_${safeDate}.pdf`
-
-    const element = document.getElementById('printable-ielts-report')
-    if (!element) {
-      return alert('Report element not found for PDF export.')
-    }
-
-    import('html2pdf.js').then(module => {
-      const html2pdf = module.default || module
-      const opt = {
-        margin: 10,
-        filename,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      }
-      html2pdf().set(opt).from(element).save()
-    }).catch(err => {
-      console.error('PDF export error:', err)
-      alert('Could not generate PDF download.')
-    })
-  }
-
   return (
     <div className="space-y-6 pb-20">
       {/* Top Header & Navigation Tabs */}
@@ -319,7 +292,7 @@ export default function IeltsSpeakingReportClient({
             <span className="text-[#E10600]">YES Academy</span> IELTS Speaking Score Report
           </h1>
           <p className="text-gray-500 text-sm mt-1">
-            Standard 4-Criteria Assessment &bull; Automated PDF Generation &bull; Student Email Delivery
+            Standard 4-Criteria Assessment &bull; Automated Student Email Delivery
           </p>
         </div>
 
@@ -746,11 +719,11 @@ export default function IeltsSpeakingReportClient({
                   >
                     {isSubmitting ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Saving & Emailing...
+                        <RefreshCw className="w-4 h-4 animate-spin" /> Submitting Report...
                       </>
                     ) : (
                       <>
-                        <FileText className="w-4 h-4" /> Submit Report & Email PDF
+                        <FileText className="w-4 h-4" /> Submit Report
                       </>
                     )}
                   </button>
@@ -769,7 +742,7 @@ export default function IeltsSpeakingReportClient({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-gray-900">Submitted IELTS Speaking Reports</h2>
-              <p className="text-xs text-gray-500">History of all assessments, PDF downloads, and email delivery statuses.</p>
+              <p className="text-xs text-gray-500">History of all assessments and email delivery statuses.</p>
             </div>
 
             {/* Filters */}
@@ -918,14 +891,6 @@ export default function IeltsSpeakingReportClient({
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadPdf(reportModal.data)}
-                      className="px-3.5 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 font-bold rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1.5 text-xs shadow-sm"
-                    >
-                      <Download className="w-3.5 h-3.5" /> Download PDF
-                    </button>
-
                     <button
                       type="button"
                       onClick={() => {
@@ -1123,7 +1088,7 @@ function CriteriaRow({
   onChange: (val: string) => void
 }) {
   return (
-    <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50 hover:bg-white transition-colors">
+    <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
       <div className="mb-3">
         <label className="block text-sm font-bold text-gray-900">{title} <span className="text-red-500">*</span></label>
         <p className="text-xs text-gray-500 mt-0.5">{description}</p>
@@ -1137,7 +1102,7 @@ function CriteriaRow({
               key={lvl.level}
               type="button"
               onClick={() => onChange(lvl.level)}
-              className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between ${
+              className={`p-3 rounded-xl border text-left flex flex-col justify-between ${
                 isSelected ? lvl.active : `bg-white ${lvl.color}`
               }`}
             >

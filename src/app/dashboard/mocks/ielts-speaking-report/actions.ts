@@ -3,7 +3,6 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import nodemailer from 'nodemailer'
-import { generateIeltsSpeakingPdfBuffer, IeltsReportData } from './pdfGenerator'
 
 export async function fetchIeltsMockCandidates() {
   const supabase = await createClient()
@@ -206,7 +205,7 @@ export async function submitIeltsSpeakingReport(formData: any) {
   return {
     success: true,
     data: insertedReport,
-    message: "IELTS Speaking Score Report submitted successfully! The report and PDF have been emailed to the student's registered email address."
+    message: "IELTS Speaking Score Report submitted successfully! The report has been saved and emailed to the student's registered email address."
   }
 }
 
@@ -235,7 +234,7 @@ export async function resendIeltsReportEmail(reportId: string) {
     .update({ email_status: 'Sent', email_sent_at: new Date().toISOString(), email_error: null })
     .eq('id', reportId)
 
-  return { success: true, message: 'Report email successfully resent with PDF attachment!' }
+  return { success: true, message: 'Report email successfully resent!' }
 }
 
 async function sendIeltsReportEmail(report: any) {
@@ -248,35 +247,6 @@ async function sendIeltsReportEmail(report: any) {
   if (!emailUser || !emailPass) {
     return { success: false, message: 'Email credentials (EMAIL_USER/EMAIL_PASS) are not configured.' }
   }
-
-  // Generate the PDF Attachment Buffer
-  let pdfBuffer: Buffer
-  try {
-    pdfBuffer = generateIeltsSpeakingPdfBuffer({
-      student_name: report.student_name,
-      student_email: report.student_email,
-      candidate_number: report.candidate_number,
-      student_type: report.student_type,
-      batch_number: report.batch_number,
-      trainer_name: report.trainer_name,
-      test_date: report.test_date,
-      report_date: report.report_date,
-      fluency_coherence: report.fluency_coherence,
-      lexical_resources: report.lexical_resources,
-      grammatical_range: report.grammatical_range,
-      pronunciation: report.pronunciation,
-      overall_band_score: report.overall_band_score,
-      suggestions: report.suggestions,
-      additional_comments: report.additional_comments,
-    })
-  } catch (err: any) {
-    console.error('PDF generation error:', err)
-    return { success: false, message: 'Failed to generate PDF: ' + err.message }
-  }
-
-  const safeName = report.student_name.replace(/[^a-zA-Z0-9]/g, '_')
-  const safeDate = (report.test_date || '').replace(/[^a-zA-Z0-9]/g, '-')
-  const filename = `YES_Academy_IELTS_Speaking_Report_${safeName}_${safeDate}.pdf`
 
   // Format criteria indicator
   const formatCell = (selectedLevel: string, targetLevel: string) => {
@@ -297,7 +267,7 @@ async function sendIeltsReportEmail(report: any) {
       <p style="font-size: 15px;">Dear <strong>${report.student_name}</strong>,</p>
       <p style="font-size: 15px;">Thank you for taking your IELTS Speaking assessment with YES Academy.</p>
       <p style="font-size: 15px;">
-        Please find your <strong>IELTS Speaking Score Report</strong> attached to this email as a PDF document.
+        Please find your <strong>IELTS Speaking Score Report</strong> below.
         The report includes your assessment across the four IELTS Speaking criteria, your overall band score, and personalized feedback from your examiner.
       </p>
       <p style="font-size: 15px;">
@@ -412,14 +382,7 @@ async function sendIeltsReportEmail(report: any) {
       from: `"YES Academy" <${emailUser}>`,
       to: report.student_email,
       subject: `YES Academy | IELTS Speaking Score Report – ${report.student_name}`,
-      html,
-      attachments: [
-        {
-          filename,
-          content: pdfBuffer,
-          contentType: 'application/pdf'
-        }
-      ]
+      html
     })
 
     return { success: true }
