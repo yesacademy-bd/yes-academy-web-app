@@ -44,6 +44,7 @@ export default function Sidebar({ role, displayName, email }: SidebarProps) {
     { name: 'Mock Report', href: '/dashboard/mocks/pte-report', icon: FileText, roles: ['Admin', 'HR', 'BDM', 'Faculty'] },
     { name: 'IELTS Speaking Report', href: '/dashboard/mocks/ielts-speaking-report', icon: FileText, roles: ['Admin', 'HR', 'BDM', 'Faculty'] },
     { name: 'Exam Registrations', href: '/dashboard/registrations', icon: ClipboardList, roles: ['HR'] },
+    { name: 'AM Reporting', href: '/dashboard/assistant-manager', icon: ClipboardList, roles: ['Admin', 'HR', 'BDM'] },
     { name: 'Teacher Report', href: '/dashboard/faculty/reports', icon: ClipboardList, roles: ['Faculty'] },
     { name: 'Teachers Reports', href: '/dashboard/hr/reports', icon: ClipboardList, roles: ['HR', 'BDM'] },
     { name: 'CRM (Finance)', href: '/dashboard/crm', icon: Wallet, roles: ['HR'] },
