@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { searchEnrollments } from '@/app/dashboard/enrollments/actions'
 import { cancelEnrollment, switchEnrollment, updateEnrollmentPayment } from '@/app/dashboard/admin/batches/enroll-actions'
-import { Search, Edit, X, RefreshCw, AlertTriangle } from 'lucide-react'
+import { Search, X, RefreshCw, AlertTriangle, ExternalLink } from 'lucide-react'
 
 export default function StudentDatabaseFilter({ batches, courses }: { batches: any[], courses: any[] }) {
   const [studentName, setStudentName] = useState('')
@@ -59,7 +60,7 @@ export default function StudentDatabaseFilter({ batches, courses }: { batches: a
     } else alert(res.message)
   }
 
-  const handleUpdateDues = async (e: React.FormEvent) => {
+  const handleUpdateDues = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const fee = Number(form.get('course_fee'));
@@ -114,6 +115,7 @@ export default function StudentDatabaseFilter({ batches, courses }: { batches: a
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 font-semibold">
                 <th className="p-4">Student</th>
+                <th className="p-4">Guardian</th>
                 <th className="p-4">Batch</th>
                 <th className="p-4">Fees / Due</th>
                 <th className="p-4 text-right">Actions</th>
@@ -123,22 +125,44 @@ export default function StudentDatabaseFilter({ batches, courses }: { batches: a
               {results.map(r => (
                 <tr key={r.id} className="hover:bg-gray-50">
                   <td className="p-4">
-                    <p className="font-medium text-gray-900">{r.students?.name}</p>
-                    <p className="text-xs text-gray-500">{r.students?.phone}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-medium text-gray-900">{r.students?.name}</p>
+                      {r.students?.blood_group && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500/20 text-red-200 border border-red-400/30">
+                          {r.students.blood_group}
+                        </span>
+                      )}
+                      {r.is_future_admission && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                          Future: {r.future_class_start_date ? new Date(r.future_class_start_date).toLocaleDateString('en-GB') : 'Yes'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500">{r.students?.phone}{r.students?.email ? ` • ${r.students.email}` : ''}</p>
                   </td>
-                  <td className="p-4 text-sm text-gray-600">{r.batches?.batch_name}</td>
                   <td className="p-4 text-sm">
-                    <span onClick={() => setEditingDues(r)} className="cursor-pointer hover:underline text-red-600 font-medium" title="Update Dues">
+                    <p className="font-medium text-gray-900">{r.students?.guardian_name || '-'}</p>
+                    <p className="text-xs text-gray-500">{r.students?.guardian_phone || ''}</p>
+                  </td>
+                  <td className="p-4 text-sm text-gray-600">
+                    <Link href={`/dashboard/admin/batches/${r.batch_id}`} className="inline-flex items-center gap-1 hover:underline text-sky-300 font-medium">
+                      {r.batches?.batch_name} <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  </td>
+                  <td className="p-4 text-sm">
+                    <span onClick={() => setEditingDues(r)} className="cursor-pointer hover:underline text-red-400 font-bold" title="Update Dues">
                       Due: ৳{r.due_amount || 0}
                     </span>
-                    <span className="text-gray-500 text-xs block">Fee: ৳{r.course_fee || 0}</span>
+                    <span className="text-gray-500 text-xs block">
+                      Fee: ৳{r.course_fee || 0} • Paid: ৳{r.paid_amount || 0}
+                    </span>
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => setSwitching(r)} className="px-2 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded text-xs font-medium flex items-center gap-1">
+                      <button type="button" onClick={() => setSwitching(r)} className="px-2 py-1 bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 rounded text-xs font-medium flex items-center gap-1">
                         <RefreshCw className="w-3 h-3" /> Switch Batch
                       </button>
-                      <button onClick={() => setCancelling(r)} className="px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded text-xs font-medium flex items-center gap-1">
+                      <button type="button" onClick={() => setCancelling(r)} className="px-2 py-1 bg-red-500/20 text-red-200 border border-red-400/40 hover:bg-red-500/30 rounded text-xs font-medium flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" /> Cancel
                       </button>
                     </div>

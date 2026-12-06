@@ -149,7 +149,10 @@ export default async function InvoicePage({ searchParams }: { searchParams: Prom
             <p className="mb-1">Invoice To:</p>
             <p className="font-bold text-lg">{student.name}</p>
             <p>Phone: {student.phone || 'N/A'}</p>
-            {student.guardian_phone && <p>Guardian: {student.guardian_phone}</p>}
+            {(student.guardian_name || student.guardian_phone) && (
+              <p>Guardian: {[student.guardian_name, student.guardian_phone].filter(Boolean).join(' • ')}</p>
+            )}
+            {student.present_address && <p>Address: {student.present_address}</p>}
           </div>
           <div className="text-right">
             <p className="mb-1">Enrollment Details:</p>
