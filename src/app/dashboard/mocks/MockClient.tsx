@@ -36,25 +36,29 @@ export default function MockClient({
     const summary: Record<string, any> = {};
     const [sYear, sMonth] = selectedMonthStr.split('-');
     
-    // Process mocks for the selected month
+    // Process mocks for the selected month (10 slots per day shared across IELTS & PTE)
     mocks.forEach(m => {
       const examDateStr = m.exam_date; // YYYY-MM-DD
       if (!examDateStr) return;
       const [y, mm, d] = examDateStr.split('-');
       if (y === sYear && mm === sMonth) {
-        if (m.service_type !== 'IELTS Mock' && m.service_type !== 'PTE Mock') return;
-        const key = `${examDateStr}_${m.service_type}`;
+        const serviceType = m.service_type || m.mock_type;
+        if (serviceType !== 'IELTS Mock' && serviceType !== 'PTE Mock') return;
+        const key = examDateStr;
         if (!summary[key]) {
-          const dateObj = new Date(examDateStr);
+          const dateObj = new Date(Number(y), Number(mm) - 1, Number(d));
           summary[key] = {
             date: examDateStr,
             day: dateObj.toLocaleDateString('en-US', { weekday: 'long' }),
-            mock_type: m.service_type,
+            ielts_booked: 0,
+            pte_booked: 0,
             total_slots: 10,
             booked: 0
           };
         }
         summary[key].booked += 1;
+        if (serviceType === 'IELTS Mock') summary[key].ielts_booked += 1;
+        if (serviceType === 'PTE Mock') summary[key].pte_booked += 1;
       }
     });
     
@@ -68,7 +72,7 @@ export default function MockClient({
       totalSessions,
       totalSlots,
       totalBooked,
-      totalRemaining: totalSlots - totalBooked
+      totalRemaining: Math.max(0, totalSlots - totalBooked)
     };
   }, [mocks, selectedMonthStr])
 
@@ -304,7 +308,7 @@ export default function MockClient({
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Exam Date</label>
                 <input type="date" name="exam_date" required className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-              <p className="text-xs text-gray-500 mt-1">PTE: Sun/Thu | IELTS: Tue. Capacity: 10.</p>
+              <p className="text-xs text-gray-500 mt-1">Sun, Tue & Thu (IELTS & PTE mixed). Capacity: 10/day.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Exam Time (Optional)</label>
@@ -405,7 +409,7 @@ export default function MockClient({
                   <tr><td colSpan={7} className="p-4 sm:p-6 text-center text-gray-500">No mock sessions scheduled for this month.</td></tr>
                 )}
                 {slotSummary.rows.map((row: any, idx: number) => {
-                  const remaining = row.total_slots - row.booked;
+                  const remaining = Math.max(0, row.total_slots - row.booked);
                   let statusColor = 'bg-blue-100 text-blue-700';
                   let statusText = 'Available';
                   if (remaining === 0) { statusColor = 'bg-red-100 text-red-700'; statusText = 'Full'; }
@@ -415,7 +419,16 @@ export default function MockClient({
                     <tr key={idx} className="hover:bg-gray-50">
                       <td className="p-4 text-sm font-medium">{new Date(row.date).toLocaleDateString()}</td>
                       <td className="p-4 text-sm text-gray-600">{row.day}</td>
-                      <td className="p-4 text-sm text-gray-900">{row.mock_type}</td>
+                      <td className="p-4 text-sm text-gray-900">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
+                            IELTS: {row.ielts_booked}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-xs font-medium">
+                            PTE: {row.pte_booked}
+                          </span>
+                        </div>
+                      </td>
                       <td className="p-4 text-sm text-center">{row.total_slots}</td>
                       <td className="p-4 text-sm text-center font-medium">{row.booked}</td>
                       <td className="p-4 text-sm text-center font-black text-green-500">{remaining}</td>
@@ -694,6 +707,7 @@ export default function MockClient({
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Exam Date</label>
                     <input type="date" name="exam_date" required defaultValue={editModal.mock.exam_date} className="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    <p className="text-xs text-gray-500 mt-1">Sun, Tue & Thu (10 slots/day).</p>
                   </div>
 
                   <div>
@@ -782,19 +796,13 @@ export default function MockClient({
                   onChange={e => setNewDate(e.target.value)} 
                   className="w-full border-2 border-gray-300 bg-white text-gray-900 rounded-xl shadow-sm focus:border-blue-600 focus:ring-blue-600 px-4 py-3 font-medium transition-colors outline-none" 
                 />
+                <p className="text-xs text-gray-500 mt-1.5">Available on Sunday, Tuesday & Thursday (10 slots/day shared across IELTS & PTE).</p>
               </div>
             </div>
 
             {/* Actions */}
             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 rounded-b-2xl">
-                                        <button
-                            onClick={() => setEditModal({ isOpen: true, mock: m })}
-                            className="inline-flex items-center justify-center p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
-                            title="Edit Mock Service"
-                          >
-                            <Edit className="w-5 h-5 shrink-0" />
-                          </button>
-                          <button 
+              <button 
                 onClick={() => setSwitchModal({isOpen: false, id: '', currentDate: '', studentName: '', mockType: ''})} 
                 className="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 font-bold rounded-xl hover:bg-gray-100 transition-colors shadow-sm"
               >

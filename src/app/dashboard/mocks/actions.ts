@@ -5,6 +5,16 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import nodemailer from 'nodemailer'
 
+const ALLOWED_MOCK_DAYS = [0, 2, 4] // 0 = Sunday, 2 = Tuesday, 4 = Thursday
+const MAX_DAILY_MOCK_SLOTS = 10
+
+function getExamDayOfWeek(examDate: string): number | null {
+  const parts = examDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null
+  const [year, month, day] = parts
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
+
 export async function createMockService(formData: FormData) {
   const supabase = await createClient()
 
@@ -35,14 +45,10 @@ export async function createMockService(formData: FormData) {
     return { success: false, message: 'Missing required fields' }
   }
 
-  // 1. Validate Day
-  const d = new Date(exam_date)
-  const day = d.getDay() // 0 = Sunday, 2 = Tuesday, 4 = Thursday
-  if (mock_type === 'PTE Mock' && day !== 0 && day !== 4) {
-    return { success: false, message: 'PTE Mock is available only on Sunday and Thursday.' }
-  }
-  if (mock_type === 'IELTS Mock' && day !== 2) {
-    return { success: false, message: 'IELTS Mock is available only on Tuesday.' }
+  // 1. Validate Day (Sunday, Tuesday, and Thursday for both IELTS & PTE)
+  const day = getExamDayOfWeek(exam_date)
+  if (day === null || !ALLOWED_MOCK_DAYS.includes(day)) {
+    return { success: false, message: 'Mock sessions are available only on Sunday, Tuesday, and Thursday.' }
   }
 
   // 2. Validate Free Inhouse limit
@@ -60,15 +66,14 @@ export async function createMockService(formData: FormData) {
     }
   }
 
-  // 3. Validate Session Capacity
+  // 3. Validate Daily Session Capacity (10 slots/day shared across IELTS & PTE)
   const adminClientCount2 = createAdminClient()
   const { count: sessionCount } = await adminClientCount2
     .from('mock_services')
     .select('*', { count: 'exact', head: true })
-    .eq('service_type', mock_type)
     .eq('exam_date', exam_date)
     
-  if (sessionCount !== null && sessionCount >= 10) {
+  if (sessionCount !== null && sessionCount >= MAX_DAILY_MOCK_SLOTS) {
     return { success: false, message: 'This mock session is full. All 10 slots have been booked. Please select another date.' }
   }
 
@@ -189,7 +194,26 @@ export async function updateMockDate(id: string, newDate: string) {
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
   if (!['Admin', 'HR', 'BDM', 'Faculty'].includes(profile?.role || '')) return { success: false, message: 'Unauthorized role' }
 
+  if (!newDate) {
+    return { success: false, message: 'Missing required exam date.' }
+  }
+
+  const day = getExamDayOfWeek(newDate)
+  if (day === null || !ALLOWED_MOCK_DAYS.includes(day)) {
+    return { success: false, message: 'Mock sessions are available only on Sunday, Tuesday, and Thursday.' }
+  }
+
   const adminClient = createAdminClient()
+  const { count: sessionCount } = await adminClient
+    .from('mock_services')
+    .select('*', { count: 'exact', head: true })
+    .eq('exam_date', newDate)
+    .neq('id', id)
+
+  if (sessionCount !== null && sessionCount >= MAX_DAILY_MOCK_SLOTS) {
+    return { success: false, message: 'This mock session is full. All 10 slots have been booked. Please select another date.' }
+  }
+
   const { error } = await adminClient
     .from('mock_services')
     .update({ exam_date: newDate })
@@ -230,13 +254,9 @@ export async function updateMockService(id: string, formData: FormData) {
     return { success: false, message: 'Missing required fields' }
   }
 
-  const d = new Date(exam_date)
-  const day = d.getDay()
-  if (mock_type === 'PTE Mock' && day !== 0 && day !== 4) {
-    return { success: false, message: 'PTE Mock is available only on Sunday and Thursday.' }
-  }
-  if (mock_type === 'IELTS Mock' && day !== 2) {
-    return { success: false, message: 'IELTS Mock is available only on Tuesday.' }
+  const day = getExamDayOfWeek(exam_date)
+  if (day === null || !ALLOWED_MOCK_DAYS.includes(day)) {
+    return { success: false, message: 'Mock sessions are available only on Sunday, Tuesday, and Thursday.' }
   }
 
   const adminClient = createAdminClient()
@@ -248,8 +268,8 @@ export async function updateMockService(id: string, formData: FormData) {
   }
 
   const { count: sessionCount } = await adminClient.from('mock_services').select('*', { count: 'exact', head: true })
-    .eq('service_type', mock_type).eq('exam_date', exam_date).neq('id', id)
-  if (sessionCount !== null && sessionCount >= 10) return { success: false, message: 'This mock session is full.' }
+    .eq('exam_date', exam_date).neq('id', id)
+  if (sessionCount !== null && sessionCount >= MAX_DAILY_MOCK_SLOTS) return { success: false, message: 'This mock session is full. All 10 slots have been booked. Please select another date.' }
 
   const { error } = await adminClient
     .from('mock_services')
